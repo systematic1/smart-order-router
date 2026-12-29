@@ -1,0 +1,35 @@
+{
+  "router": {
+    "defaultChunkSize": 500,
+    "minChunkSize": 100,
+    "useTWAP": false,
+    "twapSlices": 10,
+    "twapDurationSec": 300,
+    "aggressiveRouting": true
+  },
+  "preTrade": {
+    "maxOrderQuantity": 100000,
+    "maxNotional": 5000000.0,
+    "minPrice": 0.01,
+    "maxPrice": 100000.0,
+    "rejectUnknownSymbols": true,
+    "allowedSymbols": ["AAPL", "MSFT", "GOOG", "AMZN", "TSLA"]
+  },
+  "regulation": {
+    "enabled": true,
+    "priceCollarBps": 300.0,
+    "maxLiquidityTakePct": 0.40,
+    "restrictedSymbols": ["RESTRICTED"],
+    "advLimits": {
+      "AAPL": 50000000,
+      "MSFT": 30000000
+    }
+  },
+  "venues": [
+    {"id": "NYSE", "name": "New York Stock Exchange", "latencyMs": 2.0, "fillProbability": 0.92},
+    {"id": "NASDAQ", "name": "NASDAQ", "latencyMs": 1.5, "fillProbability": 0.95},
+    {"id": "ARCA", "name": "NYSE Arca", "latencyMs": 3.0, "fillProbability": 0.90},
+    {"id": "BATS", "name": "Cboe BZX", "latencyMs": 1.0, "fillProbability": 0.93},
+    {"id": "IEX", "name": "Investors Exchange", "latencyMs": 4.0, "fillProbability": 0.88}
+  ]
+}

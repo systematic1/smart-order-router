@@ -41,7 +41,7 @@ OrderId SmartOrderRouter::generateOrderId() {
 }
 
 SmartOrderRouter::SubmitResult SmartOrderRouter::submitOrder(
-    Symbol symbol, Side side, OrderType type,
+    const Symbol& symbol, Side side, OrderType type,
     Quantity quantity, Price limitPrice, TimeInForce tif, bool useTWAP)
 {
     SubmitResult result;
@@ -92,33 +92,41 @@ SmartOrderRouter::SubmitResult SmartOrderRouter::submitOrder(
         twapGen_->setNumSlices(config_.twapSlices);
         twapGen_->setDurationSeconds(config_.twapDurationSec);
         auto children = twapGen_->createChildOrders(*order, "TWAP");
+
         for (auto& child : children) {
             order->addChild(child);
             std::lock_guard<std::mutex> lock(mutex_);
             orders_[child->id()] = child;
         }
+
         result.message += " (TWAP schedule with " +
                           std::to_string(children.size()) + " slices)";
-    } else {
+    }
+    else {
         // Immediate chunking into child orders of defaultChunkSize
         Quantity remaining = quantity;
         int chunkIdx = 0;
+
         while (remaining > 0) {
             Quantity chunk = std::min(remaining, config_.defaultChunkSize);
             if (chunk < config_.minChunkSize && remaining > config_.minChunkSize) {
                 chunk = config_.minChunkSize;
             }
+
             OrderId cid = "CHLD-" + id + "-" + std::to_string(chunkIdx++);
             auto child = std::make_shared<Order>(
                 cid, symbol, side, type, chunk, limitPrice, tif);
+
             child->setParentId(id);
             order->addChild(child);
+
             {
                 std::lock_guard<std::mutex> lock(mutex_);
                 orders_[cid] = child;
             }
             remaining -= chunk;
         }
+
         result.message += " (chunked into " +
                           std::to_string(order->children().size()) + " children)";
     }
@@ -128,8 +136,9 @@ SmartOrderRouter::SubmitResult SmartOrderRouter::submitOrder(
 
 std::vector<RoutingDecision> SmartOrderRouter::decideRouting(const Order& order) const {
     std::vector<RoutingDecision> decisions;
-    auto quotes = mds_.getAllQuotes(order.symbol());
-    if (quotes.empty()) return decisions;
+    const auto quotes = mds_.getAllQuotes(order.symbol());
+    if (quotes.empty())
+        return decisions;
 
     // Sort venues by best price for the side
     std::vector<Quote> sorted = quotes;
@@ -138,7 +147,8 @@ std::vector<RoutingDecision> SmartOrderRouter::decideRouting(const Order& order)
                   [](const Quote& a, const Quote& b) {
                       return a.askPrice < b.askPrice;
                   });
-    } else {
+    }
+    else {
         std::sort(sorted.begin(), sorted.end(),
                   [](const Quote& a, const Quote& b) {
                       return a.bidPrice > b.bidPrice;
@@ -147,15 +157,21 @@ std::vector<RoutingDecision> SmartOrderRouter::decideRouting(const Order& order)
 
     Quantity remaining = order.leavesQty();
     for (const auto& q : sorted) {
-        if (remaining <= 0) break;
+        if (remaining <= 0)
+            break;
+
         Quantity avail = (order.side() == Side::Buy) ? q.askSize : q.bidSize;
         Price px = (order.side() == Side::Buy) ? q.askPrice : q.bidPrice;
-        if (avail <= 0 || px <= 0.0) continue;
+
+        if (avail <= 0 || px <= 0.0)
+            continue;
 
         // Limit check
         if (order.type() == OrderType::Limit && order.limitPrice() > 0.0) {
-            if (order.side() == Side::Buy && px > order.limitPrice()) continue;
-            if (order.side() == Side::Sell && px < order.limitPrice()) continue;
+            if (order.side() == Side::Buy && px > order.limitPrice())
+                continue;
+            if (order.side() == Side::Sell && px < order.limitPrice())
+                continue;
         }
 
         Quantity take = std::min(remaining, avail);
@@ -167,14 +183,16 @@ std::vector<RoutingDecision> SmartOrderRouter::decideRouting(const Order& order)
         decisions.push_back(d);
         remaining -= take;
 
-        if (!config_.aggressiveRouting) break; // only top of book
+        if (!config_.aggressiveRouting)
+            break; // only top of book
     }
+
     return decisions;
 }
 
-void SmartOrderRouter::routeChild(OrderPtr child, const RoutingDecision& decision) {
+void SmartOrderRouter::routeChild(const OrderPtr& child, const RoutingDecision& decision) const {
     // Create a temporary order sized to the decision for FIX send
-    auto sendOrder = std::make_shared<Order>(
+    const auto sendOrder = std::make_shared<Order>(
         child->id(), child->symbol(), child->side(), child->type(),
         decision.quantity, child->limitPrice(), child->tif());
     sendOrder->setParentId(child->parentId());
@@ -186,14 +204,16 @@ void SmartOrderRouter::handleFill(const ExecutionReport& er) {
     std::lock_guard<std::mutex> lock(mutex_);
     reports_.push_back(er);
 
-    auto it = orders_.find(er.orderId);
-    if (it == orders_.end()) return;
+    const auto it = orders_.find(er.orderId);
+    if (it == orders_.end())
+        return;
 
-    OrderPtr order = it->second;
+    const OrderPtr order = it->second;
     if (er.status == OrderStatus::Rejected || er.status == OrderStatus::Cancelled) {
         if (er.lastQty == 0) {
             order->setStatus(er.status);
-            if (!er.text.empty()) order->setRejectReason(er.text);
+            if (!er.text.empty())
+                order->setRejectReason(er.text);
         }
     }
 
@@ -215,7 +235,7 @@ void SmartOrderRouter::handleFill(const ExecutionReport& er) {
     }
 }
 
-void SmartOrderRouter::updateParentFromChildren(OrderPtr parent) {
+void SmartOrderRouter::updateParentFromChildren(const OrderPtr& parent) {
     Quantity totalFilled = 0;
     double notional = 0.0;
     bool anyActive = false;
@@ -224,32 +244,37 @@ void SmartOrderRouter::updateParentFromChildren(OrderPtr parent) {
     for (const auto& child : parent->children()) {
         totalFilled += child->filledQty();
         notional += child->avgFillPrice() * static_cast<double>(child->filledQty());
+
         if (child->status() == OrderStatus::Pending ||
             child->status() == OrderStatus::New ||
-            child->status() == OrderStatus::PartiallyFilled) {
+            child->status() == OrderStatus::PartiallyFilled)
+        {
             anyActive = true;
             allDone = false;
         }
         if (child->status() != OrderStatus::Filled &&
             child->status() != OrderStatus::Rejected &&
-            child->status() != OrderStatus::Cancelled) {
+            child->status() != OrderStatus::Cancelled)
+        {
             allDone = false;
         }
     }
 
     // Re-apply total to parent
     if (totalFilled > parent->filledQty()) {
-        Quantity delta = totalFilled - parent->filledQty();
-        Price avg = (totalFilled > 0) ? (notional / static_cast<double>(totalFilled)) : 0.0;
+        const Quantity delta = totalFilled - parent->filledQty();
+        const Price avg = (totalFilled > 0) ? (notional / static_cast<double>(totalFilled)) : 0.0;
         // Simple overwrite of fill state
         parent->applyFill(delta, avg); // approximate
     }
 
     if (parent->leavesQty() <= 0) {
         parent->setStatus(OrderStatus::Filled);
-    } else if (anyActive) {
+    }
+    else if (anyActive) {
         parent->setStatus(OrderStatus::PartiallyFilled);
-    } else if (allDone && parent->filledQty() > 0) {
+    }
+    else if (allDone && parent->filledQty() > 0) {
         parent->setStatus(OrderStatus::PartiallyFilled); // residual cancelled
     }
 }
@@ -266,8 +291,9 @@ void SmartOrderRouter::process() {
         for (auto& [id, order] : orders_) {
             if (order->isChild() &&
                 (order->status() == OrderStatus::New ||
-                 order->status() == OrderStatus::Pending) &&
-                order->leavesQty() > 0) {
+                order->status() == OrderStatus::Pending) &&
+                order->leavesQty() > 0)
+            {
                 pendingChildren.push_back(order);
             }
         }
@@ -279,13 +305,16 @@ void SmartOrderRouter::process() {
             // No liquidity – leave pending or cancel depending on TIF
             continue;
         }
+
         // For simplicity route the whole child to the best venue
         // (could split further across venues)
-        RoutingDecision best = decisions.front();
+        const RoutingDecision& best = decisions.front();
+
         // Adjust quantity if decision is smaller
         if (best.quantity < child->quantity()) {
             // still send what we can
         }
+
         child->setStatus(OrderStatus::Pending);
         routeChild(child, best);
     }
@@ -300,13 +329,16 @@ OrderPtr SmartOrderRouter::getOrder(const OrderId& id) const {
 std::vector<OrderPtr> SmartOrderRouter::getActiveOrders() const {
     std::lock_guard<std::mutex> lock(mutex_);
     std::vector<OrderPtr> active;
+
     for (const auto& [id, o] : orders_) {
         if (o->status() == OrderStatus::New ||
             o->status() == OrderStatus::Pending ||
-            o->status() == OrderStatus::PartiallyFilled) {
+            o->status() == OrderStatus::PartiallyFilled)
+        {
             active.push_back(o);
         }
     }
+
     return active;
 }
 

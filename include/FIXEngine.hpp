@@ -17,7 +17,7 @@ namespace sor {
  */
 class FIXEngine {
 public:
-    FIXEngine(const std::string& senderCompId = "SOR");
+    explicit FIXEngine(const std::string& senderCompId = "SOR");
 
     void registerVenue(const VenueId& venueId, VenuePtr venue);
 

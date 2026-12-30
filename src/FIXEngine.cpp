@@ -24,7 +24,7 @@ FIXMessage FIXEngine::sendNewOrder(const Order& order, const VenueId& venueId) {
         order.quantity(), order.limitPrice(), order.tif(),
         senderCompId_, venueId, seq);
 
-    std::string encoded = msg.encode();
+    const std::string encoded = msg.encode();
     sentLog_.push_back(encoded);
 
     // Immediately simulate venue matching in-process
@@ -56,7 +56,9 @@ void FIXEngine::simulateVenueMatch(const Order& order, const VenueId& venueId,
         er.status = OrderStatus::Rejected;
         er.text = "Unknown venue";
         er.timestamp = std::chrono::system_clock::now();
-        if (execHandler_) execHandler_(er);
+
+        if (execHandler_)
+            execHandler_(er);
         return;
     }
 
@@ -71,7 +73,9 @@ void FIXEngine::simulateVenueMatch(const Order& order, const VenueId& venueId,
         er.status = OrderStatus::Rejected;
         er.text = "Venue not available";
         er.timestamp = std::chrono::system_clock::now();
-        if (execHandler_) execHandler_(er);
+
+        if (execHandler_)
+            execHandler_(er);
         return;
     }
 
@@ -96,7 +100,9 @@ void FIXEngine::simulateVenueMatch(const Order& order, const VenueId& venueId,
         er.text = "No liquidity / random miss";
         er.leavesQty = order.quantity();
         er.timestamp = std::chrono::system_clock::now();
-        if (execHandler_) execHandler_(er);
+
+        if (execHandler_)
+            execHandler_(er);
         return;
     }
 
@@ -112,11 +118,14 @@ void FIXEngine::simulateVenueMatch(const Order& order, const VenueId& venueId,
             er.text = "No ask liquidity";
             er.leavesQty = order.quantity();
             er.timestamp = std::chrono::system_clock::now();
-            if (execHandler_) execHandler_(er);
+
+            if (execHandler_)
+                execHandler_(er);
             return;
         }
+
         if (order.type() == OrderType::Limit && order.limitPrice() > 0.0 &&
-            q.askPrice > order.limitPrice()) {
+                    q.askPrice > order.limitPrice()) {
             ExecutionReport er;
             er.orderId = order.id();
             er.parentOrderId = order.parentId();
@@ -127,12 +136,16 @@ void FIXEngine::simulateVenueMatch(const Order& order, const VenueId& venueId,
             er.text = "Limit price not marketable";
             er.leavesQty = order.quantity();
             er.timestamp = std::chrono::system_clock::now();
-            if (execHandler_) execHandler_(er);
+
+            if (execHandler_)
+                execHandler_(er);
             return;
         }
+
         filled = std::min(order.quantity(), q.askSize);
         fillPx = q.askPrice;
-    } else {
+    }
+    else {
         if (q.bidSize <= 0 || q.bidPrice <= 0.0) {
             ExecutionReport er;
             er.orderId = order.id();
@@ -144,7 +157,9 @@ void FIXEngine::simulateVenueMatch(const Order& order, const VenueId& venueId,
             er.text = "No bid liquidity";
             er.leavesQty = order.quantity();
             er.timestamp = std::chrono::system_clock::now();
-            if (execHandler_) execHandler_(er);
+
+            if (execHandler_)
+                execHandler_(er);
             return;
         }
         if (order.type() == OrderType::Limit && order.limitPrice() > 0.0 &&
@@ -159,9 +174,12 @@ void FIXEngine::simulateVenueMatch(const Order& order, const VenueId& venueId,
             er.text = "Limit price not marketable";
             er.leavesQty = order.quantity();
             er.timestamp = std::chrono::system_clock::now();
-            if (execHandler_) execHandler_(er);
+
+            if (execHandler_)
+                execHandler_(er);
             return;
         }
+
         filled = std::min(order.quantity(), q.bidSize);
         fillPx = q.bidPrice;
     }
@@ -184,7 +202,8 @@ void FIXEngine::simulateVenueMatch(const Order& order, const VenueId& venueId,
     auto erMsg = makeExecutionReport(er, venueId, senderCompId_, seq);
     recvLog_.push_back(erMsg.encode());
 
-    if (execHandler_) execHandler_(er);
+    if (execHandler_)
+        execHandler_(er);
 }
 
 } // namespace sor

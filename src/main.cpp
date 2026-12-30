@@ -23,8 +23,9 @@ void printBanner() {
               << "============================================================\n\n";
 }
 
-void printQuotes(MarketDataSimulator& mds, const Symbol& sym) {
-    auto quotes = mds.getAllQuotes(sym);
+void printQuotes(const MarketDataSimulator& mds, const Symbol& sym) {
+    const auto quotes = mds.getAllQuotes(sym);
+
     std::cout << "  Quotes for " << sym << ":\n";
     std::cout << "  " << std::left
               << std::setw(10) << "Venue"
@@ -33,6 +34,7 @@ void printQuotes(MarketDataSimulator& mds, const Symbol& sym) {
               << std::setw(12) << "AskPx"
               << std::setw(12) << "AskSize" << "\n";
     std::cout << "  " << std::string(58, '-') << "\n";
+
     for (const auto& q : quotes) {
         std::cout << "  " << std::left
                   << std::setw(10) << q.venueId
@@ -42,8 +44,9 @@ void printQuotes(MarketDataSimulator& mds, const Symbol& sym) {
                   << std::setw(12) << q.askPrice
                   << std::setw(12) << q.askSize << "\n";
     }
-    auto bb = mds.getBestBid(sym);
-    auto ba = mds.getBestAsk(sym);
+
+    const auto bb = mds.getBestBid(sym);
+    const auto ba = mds.getBestAsk(sym);
     std::cout << "  Best Bid: " << bb.bidPrice << " @ " << bb.venueId
               << "   Best Ask: " << ba.askPrice << " @ " << ba.venueId << "\n\n";
 }
@@ -210,7 +213,8 @@ int main() {
     for (const auto& id : {r1.orderId, r2.orderId, r3.orderId, r4.orderId,
                            r5.orderId, r6.orderId}) {
         auto o = router.getOrder(id);
-        if (o) std::cout << "  " << o->toString() << "\n";
+        if (o)
+            std::cout << "  " << o->toString() << "\n";
     }
 
     std::cout << "\n>>> Sample FIX messages sent (first 3):\n";
@@ -225,5 +229,6 @@ int main() {
     // Cleanup
     mds.stop();
     std::cout << "\nSimulation complete. Goodbye.\n";
+
     return 0;
 }

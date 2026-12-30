@@ -59,7 +59,7 @@ public:
         std::string message;
         OrderPtr order;
     };
-    SubmitResult submitOrder(Symbol symbol, Side side, OrderType type,
+    SubmitResult submitOrder(const Symbol &symbol, Side side, OrderType type,
                              Quantity quantity, Price limitPrice = 0.0,
                              TimeInForce tif = TimeInForce::Day,
                              bool useTWAP = false);
@@ -80,9 +80,9 @@ private:
     // Internal helpers
     OrderId generateOrderId();
     std::vector<RoutingDecision> decideRouting(const Order& order) const;
-    void routeChild(OrderPtr child, const RoutingDecision& decision);
+    void routeChild(const OrderPtr &child, const RoutingDecision &decision) const;
     void handleFill(const ExecutionReport& er);
-    void updateParentFromChildren(OrderPtr parent);
+    void updateParentFromChildren(const OrderPtr &parent);
 
     MarketDataSimulator& mds_;
     FIXEngine& fix_;

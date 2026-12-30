@@ -5,8 +5,8 @@
 
 namespace sor {
 
-Order::Order(OrderId id, Symbol symbol, Side side, OrderType type,
-             Quantity quantity, Price limitPrice, TimeInForce tif)
+Order::Order(OrderId id, Symbol symbol, const Side side, const OrderType type,
+             const Quantity quantity, const Price limitPrice, const TimeInForce tif)
     : id_(std::move(id))
     , symbol_(std::move(symbol))
     , side_(side)
@@ -19,27 +19,27 @@ Order::Order(OrderId id, Symbol symbol, Side side, OrderType type,
 {
 }
 
-Order::Order(OrderId id, Symbol symbol, Side side, OrderType type,
-             Quantity quantity, Price limitPrice, TimeInForce tif,
-             bool isParent)
+Order::Order(OrderId id, Symbol symbol, const Side side, const OrderType type,
+             const Quantity quantity, const Price limitPrice, const TimeInForce tif,
+             const bool isParent)
     : Order(std::move(id), std::move(symbol), side, type, quantity, limitPrice, tif)
 {
     isParent_ = isParent;
 }
 
 void Order::applyFill(Quantity qty, Price px) {
-    if (qty <= 0 || filledQty_ + qty > quantity_) return;
+    if (qty <= 0 || filledQty_ + qty > quantity_)
+        return;
 
     double notional = avgFillPrice_ * static_cast<double>(filledQty_) +
                       px * static_cast<double>(qty);
     filledQty_ += qty;
     avgFillPrice_ = notional / static_cast<double>(filledQty_);
 
-    if (filledQty_ >= quantity_) {
+    if (filledQty_ >= quantity_)
         status_ = OrderStatus::Filled;
-    } else {
+    else
         status_ = OrderStatus::PartiallyFilled;
-    }
 }
 
 void Order::addChild(std::shared_ptr<Order> child) {

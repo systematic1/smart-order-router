@@ -136,7 +136,7 @@ bool FIXMessage::parse(const std::string& raw) {
 
         try {
             int tag = std::stoi(raw.substr(pos, eq - pos));
-            std::string val = raw.substr(eq + 1, soh - eq - 1);
+            const std::string val = raw.substr(eq + 1, soh - eq - 1);
             fields_[tag] = val;
         } catch (...) {
             // skip malformed

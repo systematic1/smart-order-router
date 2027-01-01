@@ -72,13 +72,14 @@ ValidationResult PreTradeValidator::checkQuantity(const Order& order) const {
 }
 
 ValidationResult PreTradeValidator::checkNotional(const Order& order, const Price refPrice) const {
-    double notional = std::abs(refPrice * static_cast<double>(order.quantity()));
+    const double notional = std::abs(refPrice * static_cast<double>(order.quantity()));
     if (notional > maxNotional_) {
         return {
             false,
             "Order notional exceeds maximum allowed"
         };
     }
+
     return {
         true,
         ""

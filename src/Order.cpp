@@ -27,11 +27,11 @@ Order::Order(OrderId id, Symbol symbol, const Side side, const OrderType type,
     isParent_ = isParent;
 }
 
-void Order::applyFill(Quantity qty, Price px) {
+void Order::applyFill(const Quantity qty, const Price px) {
     if (qty <= 0 || filledQty_ + qty > quantity_)
         return;
 
-    double notional = avgFillPrice_ * static_cast<double>(filledQty_) +
+    const double notional = avgFillPrice_ * static_cast<double>(filledQty_) +
                       px * static_cast<double>(qty);
     filledQty_ += qty;
     avgFillPrice_ = notional / static_cast<double>(filledQty_);

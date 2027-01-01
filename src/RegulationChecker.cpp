@@ -150,7 +150,7 @@ RegCheckResult RegulationChecker::checkLiquidityTake(const Order& order,
     if (available <= 0)
         return {true, "LiquidityTake", ""};
 
-    double pct = static_cast<double>(order.quantity()) / static_cast<double>(available);
+    const double pct = static_cast<double>(order.quantity()) / static_cast<double>(available);
     if (pct > maxLiquidityTakePct_) {
         return {false, "LiquidityTake",
                 "Order would take more than allowed percentage of displayed liquidity"};
@@ -172,7 +172,7 @@ RegCheckResult RegulationChecker::checkADVLimit(const Order& order) const {
         return {true, "ADVLimit", ""};
 
     // Simple rule: reject if order > 5% of ADV
-    auto limit = static_cast<Quantity>(it->second * 0.05);
+    const auto limit = static_cast<Quantity>(it->second * 0.05);
     if (order.quantity() > limit) {
         return {false, "ADVLimit",
                 "Order size exceeds 5% of average daily volume"};

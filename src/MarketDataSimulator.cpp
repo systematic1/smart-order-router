@@ -31,7 +31,7 @@ void MarketDataSimulator::setSymbols(const std::vector<Symbol>& symbols) {
     }
 }
 
-void MarketDataSimulator::start(int updateIntervalMs) {
+void MarketDataSimulator::start(const int updateIntervalMs) {
     if (running_.exchange(true))
         return;
     simThread_ = std::thread(&MarketDataSimulator::simulationLoop, this, updateIntervalMs);

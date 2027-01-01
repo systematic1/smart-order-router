@@ -163,7 +163,8 @@ void FIXEngine::simulateVenueMatch(const Order& order, const VenueId& venueId,
             return;
         }
         if (order.type() == OrderType::Limit && order.limitPrice() > 0.0 &&
-            q.bidPrice < order.limitPrice()) {
+                q.bidPrice < order.limitPrice())
+        {
             ExecutionReport er;
             er.orderId = order.id();
             er.parentOrderId = order.parentId();

@@ -51,15 +51,14 @@ std::vector<TWAPSlice> TWAPGenerator::generate(const Quantity totalQty,
             // keep remaining feasible
             const Quantity remainingAfter = totalQty - allocated - adjusted;
             const int left = numSlices_ - i - 1;
-            if (left > 0 && remainingAfter < left) {
+            if (left > 0 && remainingAfter < left)
                 adjusted = totalQty - allocated - left;
-            }
+
             qty = adjusted;
         }
 
-        if (i == numSlices_ - 1) {
+        if (i == numSlices_ - 1)
             qty = totalQty - allocated; // absorb remainder
-        }
 
         if (qty <= 0)
             continue;
